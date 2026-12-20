@@ -332,14 +332,47 @@
       btn.disabled = true;
       btn.textContent = 'PDF 생성 중...';
       try {
+        const qrImg = document.querySelector('#qrcode img');
+        const posterRect = element.getBoundingClientRect();
+        const qrRect = qrImg ? qrImg.getBoundingClientRect() : null;
+        const marginMm = 12;
+        const printableWidthMm = 210 - marginMm * 2;
+
         const opt = {
-          margin: 12,
+          margin: marginMm,
           filename: '2026_내일교회_성탄선물추첨_QR코드.pdf',
           image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          html2canvas: {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            scrollX: 0,
+            scrollY: 0,
+            width: Math.ceil(posterRect.width),
+            height: Math.ceil(posterRect.height),
+            onclone: (clonedDoc) => {
+              const clonedPoster = clonedDoc.getElementById('poster-area');
+              if (clonedPoster) {
+                clonedPoster.style.width = `${Math.ceil(posterRect.width)}px`;
+                clonedPoster.style.maxWidth = `${Math.ceil(posterRect.width)}px`;
+                clonedPoster.style.margin = '0';
+                clonedPoster.style.boxShadow = 'none';
+              }
+            }
+          },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
-        await html2pdf().set(opt).from(element).save();
+
+        const worker = html2pdf().set(opt).from(element).toPdf();
+        const pdf = await worker.get('pdf');
+        if (qrImg && qrImg.src && qrRect && posterRect.width > 0 && qrRect.width > 0) {
+          const xMm = marginMm + ((qrRect.left - posterRect.left) / posterRect.width) * printableWidthMm;
+          const yMm = marginMm + ((qrRect.top - posterRect.top) / posterRect.width) * printableWidthMm;
+          const wMm = (qrRect.width / posterRect.width) * printableWidthMm;
+          const hMm = (qrRect.height / posterRect.width) * printableWidthMm;
+          pdf.setPage(1);
+          pdf.addImage(qrImg.src, 'PNG', xMm, yMm, wMm, hMm);
+        }
+        pdf.save(opt.filename);
       } catch (err) {
         alert('PDF 저장 중 오류가 발생했습니다: ' + err.message);
       } finally {
