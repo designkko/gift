@@ -861,6 +861,7 @@
               미수령만 보기
             </label>
             <input id="search-winner" type="text" placeholder="전화번호 / 이름 검색" oninput="renderWinners()" style="width:180px; padding:6px 10px; font-size:0.84rem;" />
+            <button id="unclaimed-sms-btn" class="btn btn-primary btn-sm" onclick="sendUnclaimedSms()">📩 미수령자 문자보내기</button>
             <button class="btn btn-ghost btn-sm" onclick="downloadWinnersCsv()">⬇️ CSV 내보내기</button>
             <button class="btn btn-danger btn-sm" onclick="confirmResetAll()">🗑️ 당첨 전체 초기화</button>
           </div>
@@ -2774,6 +2775,40 @@
         return { ok: false, error: '지원하지 않는 문자 서비스입니다.' };
       } catch (err) {
         return { ok: false, error: err.message || '문자 발송 중 오류가 발생했습니다.' };
+      }
+    }
+
+    async function sendUnclaimedSms() {
+      const unclaimed = state.winners.filter(w => !w.received);
+      if (unclaimed.length === 0) {
+        return showToast('미수령자가 없습니다.');
+      }
+      const cfg = loadSmsConfig();
+      if (!cfg.provider || cfg.provider === 'none') {
+        return showToast('⚠️ 먼저 [⚙️ 설정 → 📩 문자설정]에서 문자 API를 설정해주세요.');
+      }
+      if (!confirm(`미수령자 ${unclaimed.length}명에게 선물 수령 안내 문자를 일괄 발송할까요?`)) {
+        return;
+      }
+      const btn = document.getElementById('unclaimed-sms-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '문자 발송 중...';
+      }
+      try {
+        const res = await sendWinnersSmsDirect(unclaimed);
+        if (res.ok) {
+          showToast(res.unverified
+            ? `📩 미수령자 ${res.sentCount}명에게 문자 발송 요청을 보냈습니다.`
+            : `📩 미수령자 ${res.sentCount}명에게 안내 문자가 발송되었습니다!`);
+        } else {
+          showToast('⚠️ 문자 발송 실패: ' + res.error);
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '📩 미수령자 문자보내기';
+        }
       }
     }
 
