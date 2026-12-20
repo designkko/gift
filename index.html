@@ -873,7 +873,7 @@
                 <th style="width:44px;">#</th>
                 <th>당첨 일시</th>
                 <th>상품명</th>
-                <th>이름</th>
+                <th id="th-winner-name" onclick="toggleWinnerNameSort()" style="cursor:pointer; user-select:none;" title="클릭하여 이름순 정렬">이름 <span id="winner-name-sort-icon" style="font-size:0.75rem; opacity:0.7;">↕</span></th>
                 <th>전화번호</th>
                 <th style="width:120px;">선물 수령</th>
               </tr>
@@ -2459,6 +2459,14 @@
       showToast('✅ 상품 및 수량 설정이 저장되었습니다.');
     }
 
+    let winnerNameSort = 'none';
+    function toggleWinnerNameSort() {
+      winnerNameSort = winnerNameSort === 'none' ? 'asc' : (winnerNameSort === 'asc' ? 'desc' : 'none');
+      const icon = document.getElementById('winner-name-sort-icon');
+      if (icon) icon.textContent = winnerNameSort === 'asc' ? '▲' : (winnerNameSort === 'desc' ? '▼' : '↕');
+      renderWinners();
+    }
+
     function renderWinners() {
       const query = (document.getElementById('search-winner')?.value || '').trim().toLowerCase();
       const queryDigits = query.replace(/\D/g, '');
@@ -2473,6 +2481,12 @@
           || (queryDigits && phoneDigits.includes(queryDigits))
           || nameStr.includes(query);
       });
+      if (winnerNameSort !== 'none') {
+        filtered.sort((a, b) => {
+          const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+          return winnerNameSort === 'asc' ? cmp : -cmp;
+        });
+      }
 
       const tbody = document.getElementById('winners-tbody');
       if (filtered.length === 0) {
