@@ -856,6 +856,10 @@
         <div class="card-title">
           <span>당첨 기록</span>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label class="toggle-label">
+              <input type="checkbox" id="unclaimed-only-toggle" onchange="renderWinners()" />
+              미수령만 보기
+            </label>
             <input id="search-winner" type="text" placeholder="전화번호 / 이름 검색" oninput="renderWinners()" style="width:180px; padding:6px 10px; font-size:0.84rem;" />
             <button class="btn btn-ghost btn-sm" onclick="downloadWinnersCsv()">⬇️ CSV 내보내기</button>
             <button class="btn btn-danger btn-sm" onclick="confirmResetAll()">🗑️ 당첨 전체 초기화</button>
@@ -2457,7 +2461,9 @@
     function renderWinners() {
       const query = (document.getElementById('search-winner')?.value || '').trim().toLowerCase();
       const queryDigits = query.replace(/\D/g, '');
+      const unclaimedOnly = !!document.getElementById('unclaimed-only-toggle')?.checked;
       const filtered = state.winners.filter(w => {
+        if (unclaimedOnly && w.received) return false;
         if (!query) return true;
         const phoneStr = String(w.phone || '').toLowerCase();
         const phoneDigits = phoneStr.replace(/\D/g, '');
@@ -2469,7 +2475,10 @@
 
       const tbody = document.getElementById('winners-tbody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">${state.winners.length === 0 ? '아직 당첨 기록이 없습니다.' : '검색 결과가 없습니다.'}</td></tr>`;
+        const emptyMsg = state.winners.length === 0
+          ? '아직 당첨 기록이 없습니다.'
+          : (unclaimedOnly && !query ? '미수령 당첨자가 없습니다.' : '검색 결과가 없습니다.');
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">${emptyMsg}</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map((w, idx) => `
