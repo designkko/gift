@@ -738,7 +738,7 @@
           <div class="card-title">
             <span>2. 추첨 무대용</span>
             <label class="toggle-label">
-              <input type="checkbox" id="mask-phone-toggle" checked onchange="renderAll()" />
+              <input type="checkbox" id="mask-phone-toggle" checked onchange="syncMaskToggle(this.checked)" />
               이름 가운데·전화번호 가리기 (개인정보 보호)
             </label>
           </div>
@@ -859,6 +859,10 @@
             <label class="toggle-label">
               <input type="checkbox" id="unclaimed-only-toggle" onchange="renderWinners()" />
               미수령만 보기
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="winners-mask-toggle" checked onchange="syncMaskToggle(this.checked)" />
+              이름·번호 가리기
             </label>
             <input id="search-winner" type="text" placeholder="전화번호 / 이름 검색" oninput="renderWinners()" style="width:180px; padding:6px 10px; font-size:0.84rem;" />
             <button id="unclaimed-sms-btn" class="btn btn-primary btn-sm" onclick="sendUnclaimedSms()">📩 미수령자 문자보내기</button>
@@ -2885,6 +2889,14 @@
       a.href = URL.createObjectURL(blob);
       a.download = `당첨기록_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+    }
+
+    function syncMaskToggle(checked) {
+      const t1 = document.getElementById('mask-phone-toggle');
+      const t2 = document.getElementById('winners-mask-toggle');
+      if (t1) t1.checked = !!checked;
+      if (t2) t2.checked = !!checked;
+      renderAll();
     }
 
     function displayName(name) {
